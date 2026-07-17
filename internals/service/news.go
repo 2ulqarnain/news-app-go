@@ -1,13 +1,12 @@
 package service
 
 import (
+	"GoNewsScrapper/internals/crawler"
 	"GoNewsScrapper/internals/database"
 	"GoNewsScrapper/internals/repository"
+	"GoNewsScrapper/internals/utils"
 	"context"
 	"log"
-	"time"
-
-	"github.com/chromedp/chromedp"
 )
 
 type News struct {
@@ -27,53 +26,18 @@ func (n *News) GetAllNews(ctx context.Context) ([]database.News, error) {
 }
 
 func (n *News) CrawlNews() error {
-	url := "https://propakistani.pk"
-
-	opts := append(chromedp.DefaultExecAllocatorOptions[:],
-		chromedp.DisableGPU,
-		chromedp.Headless,
-	)
-
-	allocCtx, cancel := chromedp.NewExecAllocator(context.Background(), opts...)
-	defer cancel()
-	ctx, cancel := chromedp.NewContext(allocCtx)
-	defer cancel()
-	ctxWithTimeout, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-
-	var news []database.CreateNewsParams
-
-	log.Println("crawling started...")
-	err := chromedp.Run(ctxWithTimeout,
-		chromedp.Navigate(url),
-		chromedp.WaitVisible("div.teams-news"),
-		chromedp.Click("input#pp-load-posts", chromedp.ByQuery),
-		chromedp.Sleep(2*time.Second),
-		chromedp.Click("input#pp-load-posts", chromedp.ByQuery),
-		chromedp.Sleep(2*time.Second),
-		chromedp.Click("input#pp-load-posts", chromedp.ByQuery),
-		chromedp.Sleep(2*time.Second),
-		chromedp.Evaluate(`
-			Array.from(document.querySelectorAll(".g1-mosaic-item:has(.g1-frame img), div.tnews-inner.relv")).map(el=>{
-				let news = {}
-				news.newsUrl = el.querySelector("a").href
-				news.imageUrl = el.querySelector("img").src
-				news.title = el.querySelector("h3, h5")?.textContent
-				news.slug = news.url?.split('/')?.at(-2)
-				return news
-			})
-		`, &news),
-	)
+	ctx := context.Background()
+	news, err := crawler.CrawlProPakistaniPk(ctx, 30)
 	if err != nil {
-
 		return err
 	}
+	news = utils.RemoveNewsDuplicatesBySlug(news)
 
 	err = n.CreateNews(ctx, news)
 	if err != nil {
 		return err
 	}
+	log.Println("data insertion complete")
 
-	log.Printf("crawling finished, crawled %d news", len(news))
 	return nil
 }
