@@ -9,6 +9,32 @@ import (
 	"context"
 )
 
+const createArticle = `-- name: CreateArticle :exec
+INSERT INTO articles (
+                      news_id,
+                      slug,
+                      news_url,
+                      content
+) VALUES (?, ?, ?, ?)
+`
+
+type CreateArticleParams struct {
+	NewsID  int64
+	Slug    string
+	NewsUrl string
+	Content string
+}
+
+func (q *Queries) CreateArticle(ctx context.Context, arg CreateArticleParams) error {
+	_, err := q.exec(ctx, q.createArticleStmt, createArticle,
+		arg.NewsID,
+		arg.Slug,
+		arg.NewsUrl,
+		arg.Content,
+	)
+	return err
+}
+
 const createNews = `-- name: CreateNews :exec
 INSERT INTO news (
                   slug,
@@ -36,13 +62,31 @@ func (q *Queries) CreateNews(ctx context.Context, arg CreateNewsParams) error {
 	return err
 }
 
+const createTableArticles = `-- name: CreateTableArticles :exec
+CREATE TABLE IF NOT EXISTS articles
+(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    news_id INTEGER NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+    news_url TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_on TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (news_id) REFERENCES news (id)
+)
+`
+
+func (q *Queries) CreateTableArticles(ctx context.Context) error {
+	_, err := q.exec(ctx, q.createTableArticlesStmt, createTableArticles)
+	return err
+}
+
 const createTableNews = `-- name: CreateTableNews :exec
 CREATE TABLE IF NOT EXISTS news (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug TEXT NOT NULL UNIQUE,
     title TEXT NOT NULL,
     news_url TEXT NOT NULL,
     image_url TEXT NOT NULL,
-    slug TEXT NOT NULL,
     created_on TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 )
 `
@@ -52,25 +96,25 @@ func (q *Queries) CreateTableNews(ctx context.Context) error {
 	return err
 }
 
-const getAllNews = `-- name: GetAllNews :many
-SELECT id, title, news_url, image_url, slug, created_on FROM news
+const getAllArticles = `-- name: GetAllArticles :many
+SELECT id, news_id, slug, news_url, content, created_on FROM articles
 `
 
-func (q *Queries) GetAllNews(ctx context.Context) ([]News, error) {
-	rows, err := q.query(ctx, q.getAllNewsStmt, getAllNews)
+func (q *Queries) GetAllArticles(ctx context.Context) ([]Article, error) {
+	rows, err := q.query(ctx, q.getAllArticlesStmt, getAllArticles)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []News
+	var items []Article
 	for rows.Next() {
-		var i News
+		var i Article
 		if err := rows.Scan(
 			&i.ID,
-			&i.Title,
-			&i.NewsUrl,
-			&i.ImageUrl,
+			&i.NewsID,
 			&i.Slug,
+			&i.NewsUrl,
+			&i.Content,
 			&i.CreatedOn,
 		); err != nil {
 			return nil, err
@@ -86,8 +130,78 @@ func (q *Queries) GetAllNews(ctx context.Context) ([]News, error) {
 	return items, nil
 }
 
+const getAllNews = `-- name: GetAllNews :many
+SELECT id, slug, news_url, image_url, title, created_on FROM news
+`
+
+func (q *Queries) GetAllNews(ctx context.Context) ([]News, error) {
+	rows, err := q.query(ctx, q.getAllNewsStmt, getAllNews)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []News
+	for rows.Next() {
+		var i News
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.NewsUrl,
+			&i.ImageUrl,
+			&i.Title,
+			&i.CreatedOn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getArticleById = `-- name: GetArticleById :one
+SELECT id, news_id, slug, news_url, content, created_on FROM articles WHERE id = ?
+`
+
+func (q *Queries) GetArticleById(ctx context.Context, id int64) (Article, error) {
+	row := q.queryRow(ctx, q.getArticleByIdStmt, getArticleById, id)
+	var i Article
+	err := row.Scan(
+		&i.ID,
+		&i.NewsID,
+		&i.Slug,
+		&i.NewsUrl,
+		&i.Content,
+		&i.CreatedOn,
+	)
+	return i, err
+}
+
+const getArticleByNewsId = `-- name: GetArticleByNewsId :one
+SELECT id, news_id, slug, news_url, content, created_on FROM articles WHERE news_id = ?
+`
+
+func (q *Queries) GetArticleByNewsId(ctx context.Context, newsID int64) (Article, error) {
+	row := q.queryRow(ctx, q.getArticleByNewsIdStmt, getArticleByNewsId, newsID)
+	var i Article
+	err := row.Scan(
+		&i.ID,
+		&i.NewsID,
+		&i.Slug,
+		&i.NewsUrl,
+		&i.Content,
+		&i.CreatedOn,
+	)
+	return i, err
+}
+
 const getNewsByTitle = `-- name: GetNewsByTitle :many
-SELECT id, title, news_url, image_url, slug, created_on FROM news where INSTR(title, ?) > 0
+SELECT id, slug, news_url, image_url, title, created_on FROM news where INSTR(title, ?) > 0
 `
 
 func (q *Queries) GetNewsByTitle(ctx context.Context, instr string) ([]News, error) {
@@ -101,10 +215,10 @@ func (q *Queries) GetNewsByTitle(ctx context.Context, instr string) ([]News, err
 		var i News
 		if err := rows.Scan(
 			&i.ID,
-			&i.Title,
+			&i.Slug,
 			&i.NewsUrl,
 			&i.ImageUrl,
-			&i.Slug,
+			&i.Title,
 			&i.CreatedOn,
 		); err != nil {
 			return nil, err

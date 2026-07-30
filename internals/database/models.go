@@ -4,11 +4,20 @@
 
 package database
 
+type Article struct {
+	ID        int64
+	NewsID    int64
+	Slug      string
+	NewsUrl   string
+	Content   string
+	CreatedOn string
+}
+
 type News struct {
 	ID        int64
-	Title     string
+	Slug      string
 	NewsUrl   string
 	ImageUrl  string
-	Slug      string
+	Title     string
 	CreatedOn string
 }

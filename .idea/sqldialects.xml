@@ -3,6 +3,5 @@
   <component name="SqlDialectMappings">
     <file url="file://$PROJECT_DIR$/internals/database/sql/queries/news.sql" dialect="SQLite" />
     <file url="file://$PROJECT_DIR$/internals/database/sql/schema.sql" dialect="SQLite" />
-    <file url="PROJECT" dialect="SQLite" />
   </component>
 </project>

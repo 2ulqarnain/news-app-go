@@ -24,14 +24,29 @@ func New(db DBTX) *Queries {
 func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	q := Queries{db: db}
 	var err error
+	if q.createArticleStmt, err = db.PrepareContext(ctx, createArticle); err != nil {
+		return nil, fmt.Errorf("error preparing query CreateArticle: %w", err)
+	}
 	if q.createNewsStmt, err = db.PrepareContext(ctx, createNews); err != nil {
 		return nil, fmt.Errorf("error preparing query CreateNews: %w", err)
+	}
+	if q.createTableArticlesStmt, err = db.PrepareContext(ctx, createTableArticles); err != nil {
+		return nil, fmt.Errorf("error preparing query CreateTableArticles: %w", err)
 	}
 	if q.createTableNewsStmt, err = db.PrepareContext(ctx, createTableNews); err != nil {
 		return nil, fmt.Errorf("error preparing query CreateTableNews: %w", err)
 	}
+	if q.getAllArticlesStmt, err = db.PrepareContext(ctx, getAllArticles); err != nil {
+		return nil, fmt.Errorf("error preparing query GetAllArticles: %w", err)
+	}
 	if q.getAllNewsStmt, err = db.PrepareContext(ctx, getAllNews); err != nil {
 		return nil, fmt.Errorf("error preparing query GetAllNews: %w", err)
+	}
+	if q.getArticleByIdStmt, err = db.PrepareContext(ctx, getArticleById); err != nil {
+		return nil, fmt.Errorf("error preparing query GetArticleById: %w", err)
+	}
+	if q.getArticleByNewsIdStmt, err = db.PrepareContext(ctx, getArticleByNewsId); err != nil {
+		return nil, fmt.Errorf("error preparing query GetArticleByNewsId: %w", err)
 	}
 	if q.getNewsByTitleStmt, err = db.PrepareContext(ctx, getNewsByTitle); err != nil {
 		return nil, fmt.Errorf("error preparing query GetNewsByTitle: %w", err)
@@ -41,9 +56,19 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 
 func (q *Queries) Close() error {
 	var err error
+	if q.createArticleStmt != nil {
+		if cerr := q.createArticleStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing createArticleStmt: %w", cerr)
+		}
+	}
 	if q.createNewsStmt != nil {
 		if cerr := q.createNewsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing createNewsStmt: %w", cerr)
+		}
+	}
+	if q.createTableArticlesStmt != nil {
+		if cerr := q.createTableArticlesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing createTableArticlesStmt: %w", cerr)
 		}
 	}
 	if q.createTableNewsStmt != nil {
@@ -51,9 +76,24 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing createTableNewsStmt: %w", cerr)
 		}
 	}
+	if q.getAllArticlesStmt != nil {
+		if cerr := q.getAllArticlesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getAllArticlesStmt: %w", cerr)
+		}
+	}
 	if q.getAllNewsStmt != nil {
 		if cerr := q.getAllNewsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getAllNewsStmt: %w", cerr)
+		}
+	}
+	if q.getArticleByIdStmt != nil {
+		if cerr := q.getArticleByIdStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getArticleByIdStmt: %w", cerr)
+		}
+	}
+	if q.getArticleByNewsIdStmt != nil {
+		if cerr := q.getArticleByNewsIdStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getArticleByNewsIdStmt: %w", cerr)
 		}
 	}
 	if q.getNewsByTitleStmt != nil {
@@ -98,21 +138,31 @@ func (q *Queries) queryRow(ctx context.Context, stmt *sql.Stmt, query string, ar
 }
 
 type Queries struct {
-	db                  DBTX
-	tx                  *sql.Tx
-	createNewsStmt      *sql.Stmt
-	createTableNewsStmt *sql.Stmt
-	getAllNewsStmt      *sql.Stmt
-	getNewsByTitleStmt  *sql.Stmt
+	db                      DBTX
+	tx                      *sql.Tx
+	createArticleStmt       *sql.Stmt
+	createNewsStmt          *sql.Stmt
+	createTableArticlesStmt *sql.Stmt
+	createTableNewsStmt     *sql.Stmt
+	getAllArticlesStmt      *sql.Stmt
+	getAllNewsStmt          *sql.Stmt
+	getArticleByIdStmt      *sql.Stmt
+	getArticleByNewsIdStmt  *sql.Stmt
+	getNewsByTitleStmt      *sql.Stmt
 }
 
 func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 	return &Queries{
-		db:                  tx,
-		tx:                  tx,
-		createNewsStmt:      q.createNewsStmt,
-		createTableNewsStmt: q.createTableNewsStmt,
-		getAllNewsStmt:      q.getAllNewsStmt,
-		getNewsByTitleStmt:  q.getNewsByTitleStmt,
+		db:                      tx,
+		tx:                      tx,
+		createArticleStmt:       q.createArticleStmt,
+		createNewsStmt:          q.createNewsStmt,
+		createTableArticlesStmt: q.createTableArticlesStmt,
+		createTableNewsStmt:     q.createTableNewsStmt,
+		getAllArticlesStmt:      q.getAllArticlesStmt,
+		getAllNewsStmt:          q.getAllNewsStmt,
+		getArticleByIdStmt:      q.getArticleByIdStmt,
+		getArticleByNewsIdStmt:  q.getArticleByNewsIdStmt,
+		getNewsByTitleStmt:      q.getNewsByTitleStmt,
 	}
 }

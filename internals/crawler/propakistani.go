@@ -18,7 +18,8 @@ func CrawlProPakistaniPk(ctx context.Context, timeout time.Duration) ([]database
 	opts := append(chromedp.DefaultExecAllocatorOptions[:],
 		chromedp.ExecPath("/usr/bin/google-chrome"),
 
-		chromedp.Headless,
+		//chromedp.Headless,
+		chromedp.Flag("headless", false),
 		chromedp.DisableGPU,
 		chromedp.NoSandbox,
 		chromedp.NoFirstRun,
@@ -52,7 +53,7 @@ func CrawlProPakistaniPk(ctx context.Context, timeout time.Duration) ([]database
 			},
 		}),
 		chromedp.ActionFunc(func(ctx context.Context) error {
-			chromedp.ListenTarget(ctx, func(ev interface{}) {
+			chromedp.ListenTarget(ctx, func(ev any) {
 				switch e := ev.(type) {
 				case *fetch.EventRequestPaused:
 					go func() {
@@ -78,10 +79,12 @@ func CrawlProPakistaniPk(ctx context.Context, timeout time.Duration) ([]database
 		}),
 		chromedp.Navigate(url),
 		chromedp.WaitVisible("div.teams-news"),
-		chromedp.Sleep(100*time.Second),
 		chromedp.Click("input#pp-load-posts", chromedp.ByQuery),
+		chromedp.Sleep(1*time.Second),
 		chromedp.Click("input#pp-load-posts", chromedp.ByQuery),
+		chromedp.Sleep(1*time.Second),
 		chromedp.Click("input#pp-load-posts", chromedp.ByQuery),
+		chromedp.Sleep(1*time.Second),
 		chromedp.Evaluate(`
 			Array.from(document.querySelectorAll(".g1-mosaic-item:has(.g1-frame img), div.tnews-inner.relv")).map(el=>{
 				let news = {}
