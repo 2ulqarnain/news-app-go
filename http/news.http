@@ -1,0 +1,2 @@
+### GET News
+GET http://localhost:{{port}}/news

@@ -1,0 +1,14 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Crawler" type="GoApplicationRunConfiguration" factoryName="Go Application">
+    <module name="go-news" />
+    <working_directory value="$PROJECT_DIR$" />
+    <envs>
+      <env name="DB_PATH" value="db/news.db" />
+    </envs>
+    <kind value="PACKAGE" />
+    <package value="go-news/cmd/crawler" />
+    <directory value="$PROJECT_DIR$" />
+    <filePath value="$PROJECT_DIR$/cmd/crawler/main.go" />
+    <method v="2" />
+  </configuration>
+</component>

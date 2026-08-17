@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS news (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	title TEXT NOT NULL,
+	slug TEXT,
+	news_url TEXT NOT NULL UNIQUE,
+	image_url TEXT,
+	info TEXT,
+	content TEXT NOT NULL DEFAULT '',
+	crawled_at DATETIME
+);
